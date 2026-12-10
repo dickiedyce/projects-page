@@ -3,13 +3,15 @@
 A small Zig generator that refreshes the data block of a local projects
 webpage from the git repos in the parent folder (`~/Documents/GitHub/`).
 
-The page design lives in `index.html` and is hand-editable. The generator
-**only** rewrites the JSON between two marker comments — it never touches the
-CSS or the rendering JS.
+The page design lives in `template.html` (committed, data-free) and is
+hand-editable. The generator splices the generated JSON between two marker
+comments in it to produce `index.html` — so the design is versioned while your
+data stays local.
 
-> **The tool is public; your data is not.** This repository is the generator.
-The files it produces — `index.html` (all your repos, including private ones)
-and `overrides.json` (your per-repo config) — are **local-only and gitignored**.
+> **The tool is public; your data is not.** This repository is the generator
+> and its template. The file it produces — `index.html` (all your repos,
+> including private ones) — and `overrides.json` (your per-repo config) are
+> **local-only and gitignored**.
 They describe *your* projects, so they are never committed here.
 
 ## Run
@@ -56,16 +58,34 @@ project's authored `description`/`status`/`tech` live in that repo's own
 | `gh` | `git remote get-url origin`, normalised to a GitHub URL | `""` |
 | `kind` | `overrides.json` | inferred from file patterns (`Package.swift`→`macos`, `package.json`→`web`, `go.mod`→`cli`, else `util`) |
 | `icon` | `overrides.json` | derived from `kind` |
+| `vis` | GitHub visibility via `gh api repos/<owner>/<repo>` | `"local"` when there is no remote or the lookup fails (fail-safe) |
+
+### Visibility gating
+
+By default the page contains **only proven-public GitHub repos**. Opt in to
+more with flags:
+
+| flag | adds |
+|---|---|
+| `--include-private` | GitHub-private repos |
+| `--include-local` | local-only repos (no GitHub remote) |
+
+```sh
+zig build run -- --include-private --include-local   # everything
+```
+
+Each project carries a `vis` field (`public` / `private` / `local`); the cards
+show a matching badge and the toolbar lets you filter by it.
 
 The `.devjournal.toml` is **read-only** to the generator. A `--write-back`
 flag is reserved for updating the toml in future; when it does, every change
 it makes will also be logged to the DevJournal backlog so new projects stay
 compliant.
 
-## The splice contract
+## The template & splice contract
 
-`index.html` must contain these two markers **and** a JSON script tag with
-`id="project-data"`:
+`template.html` holds the whole design and must contain these two markers
+**and** a JSON script tag with `id="project-data"`:
 
 ```html
 <script type="application/json" id="project-data">
@@ -75,14 +95,14 @@ compliant.
 </script>
 ```
 
-The generator replaces only the span between the two marker comments. If a
-marker (or the `id="project-data"` tag) is missing it errors with a clear
-message rather than guessing. The render JS strips the marker comments with a
-one-line regex before `JSON.parse`, since the comments sit inside the script
-text.
+The generator replaces only the span between the two marker comments, writing
+the result to `index.html`. If a marker (or the `id="project-data"` tag) is
+missing it errors with a clear message rather than guessing. The render JS
+strips the marker comments with a one-line regex before `JSON.parse`, since the
+comments sit inside the script text.
 
-If `index.html` is missing, the generator writes a minimal working skeleton
-(markers + a tiny render script) so the repo is usable from day zero.
+`index.html` is fully generated — edit `template.html` to change the design,
+then re-run.
 
 ## Licence
 

@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-10
+
+### Added
+- **Template/data split.** The page design now lives in a committed
+  `template.html` (data-free); the generator splices data into it to produce
+  the gitignored `index.html`. Design is versioned; generated data stays local.
+- Template carries the card **visibility badges** (lock / unlock / local glyph,
+  with private tinted red) and the **visibility filter** in the toolbar
+  (public / private / local chips).
+
+### Changed
+- Generator builds `index.html` from `template.html` instead of splicing into
+  the previous output; removed the embedded skeleton fallback in favour of the
+  committed template.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
@@ -32,5 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Emits empty `first`/`last` for repos with no commits (rendered as
   "no commits yet" / "unborn" rather than a fake epoch date).
 
+[0.2.1]: https://github.com/dickiedyce/projects-page/releases/tag/v0.2.1
 [0.2.0]: https://github.com/dickiedyce/projects-page/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dickiedyce/projects-page/releases/tag/v0.1.0

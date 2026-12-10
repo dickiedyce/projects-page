@@ -241,15 +241,15 @@ fn emitProjects(alloc: Allocator, projects: []const Project) ![]u8 {
 }
 
 // ---------------------------------------------------------------------------
-// Splice into index.html
+// Splice generated data into the template's data block
 // ---------------------------------------------------------------------------
 fn splice(alloc: Allocator, html: []const u8, data: []const u8) ![]u8 {
     const begin_idx = indexOf(html, BEGIN_MARKER) orelse {
-        std.debug.print("error: {s} not found in index.html\n", .{BEGIN_MARKER});
+        std.debug.print("error: {s} not found in template.html\n", .{BEGIN_MARKER});
         return error.MissingBeginMarker;
     };
     const end_idx = indexOf(html, END_MARKER) orelse {
-        std.debug.print("error: {s} not found in index.html\n", .{END_MARKER});
+        std.debug.print("error: {s} not found in template.html\n", .{END_MARKER});
         return error.MissingEndMarker;
     };
     if (end_idx < begin_idx) {
@@ -257,7 +257,7 @@ fn splice(alloc: Allocator, html: []const u8, data: []const u8) ![]u8 {
         return error.MarkersOutOfOrder;
     }
     if (indexOf(html, DATA_TAG) == null) {
-        std.debug.print("error: {s} not found in index.html\n", .{DATA_TAG});
+        std.debug.print("error: {s} not found in template.html\n", .{DATA_TAG});
         return error.MissingDataTag;
     }
 
@@ -265,48 +265,6 @@ fn splice(alloc: Allocator, html: []const u8, data: []const u8) ![]u8 {
     const tail = html[end_idx..];
     return std.fmt.allocPrint(alloc, "{s}\n{s}\n{s}", .{ head, data, tail });
 }
-
-// ---------------------------------------------------------------------------
-// Skeleton (written only when index.html is missing)
-// ---------------------------------------------------------------------------
-const SKELETON =
-    \\<!DOCTYPE html>
-    \\<html lang="en">
-    \\<head>
-    \\<meta charset="utf-8">
-    \\<meta name="viewport" content="width=device-width, initial-scale=1">
-    \\<title>Projects</title>
-    \\<style>
-    \\  body { font-family: system-ui, sans-serif; margin: 2rem; }
-    \\  .grid { display: grid; gap: 1rem; }
-    \\</style>
-    \\</head>
-    \\<body>
-    \\<h1>Projects</h1>
-    \\<div class="grid" id="grid"></div>
-    \\<script type="application/json" id="project-data">
-    \\<!-- BEGIN:PROJECTS -->
-    \\[]
-    \\<!-- END:PROJECTS -->
-    \\</script>
-    \\<script>
-    \\(() => {
-    \\  const projects = JSON.parse(
-    \\    document.getElementById("project-data").textContent
-    \\      .replace(/<!-- (BEGIN|END):PROJECTS -->/g, "")
-    \\  );
-    \\  const grid = document.getElementById("grid");
-    \\  projects.forEach(p => {
-    \\    const el = document.createElement("div");
-    \\    el.textContent = (p.name || "") + " — " + (p.desc || "");
-    \\    grid.appendChild(el);
-    \\  });
-    \\})();
-    \\</script>
-    \\</body>
-    \\</html>
-    \\
-;
 
 // ---------------------------------------------------------------------------
 // Project construction
@@ -568,16 +526,16 @@ pub fn main(init: process.Init) !void {
 
     const data = try emitProjects(alloc, projects.items);
 
-    // ---- splice or scaffold index.html ----
+    // ---- build index.html from template.html + generated data ----
     const page_dir = pathJoin(alloc, &.{ cwd });
-    const html_path = pathJoin(alloc, &.{ page_dir, "index.html" });
-    const existing = readFileAllocQuiet(alloc, io, html_path);
+    const template_path = pathJoin(alloc, &.{ page_dir, "template.html" });
+    const template = readFileAllocQuiet(alloc, io, template_path);
+    if (template.len == 0) {
+        std.debug.print("error: template.html not found or empty at {s}\n", .{template_path});
+        return error.MissingTemplate;
+    }
 
-    const out = if (existing.len == 0) blk: {
-        std.debug.print("index.html missing — writing skeleton\n", .{});
-        break :blk alloc.dupe(u8, SKELETON) catch unreachable;
-    } else
-        try splice(alloc, existing, data);
+    const out = try splice(alloc, template, data);
 
     var out_dir = std.Io.Dir.openDirAbsolute(io, page_dir, .{}) catch |err| {
         std.debug.print("error: could not open {s}: {t}\n", .{ page_dir, err });

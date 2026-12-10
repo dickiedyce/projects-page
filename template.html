@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects — dickiedyce</title>
+<style>
+  :root {
+    --bg: #f4f4f2;
+    --surface: #ffffff;
+    --surface-2: #fafaf9;
+    --ink: #18181a;
+    --ink-2: #52525b;
+    --ink-3: #8b8b93;
+    --line: #e2e2df;
+    --line-strong: #c8c8c4;
+    --accent: #b0451d;
+    --accent-soft: #fdf0ea;
+    --ok: #15803d;
+    --warn: #a16207;
+    --stale: #71717a;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 4px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+  .skip-link {
+    position: absolute; left: 8px; top: -48px; z-index: 100;
+    background: var(--ink); color: #fff; padding: 8px 14px; border-radius: var(--radius);
+    text-decoration: none; transition: top .15s;
+  }
+  .skip-link:focus { top: 8px; }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px 64px; }
+
+  /* ---------- masthead ---------- */
+  header.masthead {
+    border-bottom: 1px solid var(--line-strong);
+    padding: 26px 0 16px;
+  }
+  .masthead h1 {
+    font-family: var(--mono);
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    margin: 0;
+    font-weight: 600;
+  }
+  .masthead .sub {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink-2);
+    margin: 6px 0 0;
+  }
+
+  /* ---------- summary strip ---------- */
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    margin: 14px 0 0;
+    overflow: hidden;
+  }
+  .stat {
+    flex: 1 1 160px;
+    padding: 12px 16px;
+    border-right: 1px solid var(--line);
+    margin: 0;
+  }
+  .stat:last-child { border-right: 0; }
+  .stat .k {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    display: block;
+    margin: 0;
+  }
+  .stat .v {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .stat .v small { font-size: 12px; color: var(--ink-2); font-weight: 400; }
+
+  /* ---------- toolbar ---------- */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: safe center;
+    gap: 8px 16px;
+    margin: 16px 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    flex: 1 1 260px;
+    max-width: 380px;
+  }
+  .search svg { flex: none; color: var(--ink-3); }
+  .search input {
+    border: 0; outline: 0; background: transparent;
+    font: inherit; font-family: var(--mono); font-size: 13px;
+    width: 100%; color: var(--ink);
+    min-block-size: 24px;
+  }
+  .filters { display: flex; flex-wrap: wrap; flex-wrap: balance; gap: 5px; align-items: center; }
+  .stackbox {
+    flex: 1 1 100%;
+    order: 3;
+  }
+  .stackbox > summary {
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 26px;
+    width: fit-content;
+  }
+  .stackbox > summary::-webkit-details-marker { display: none; }
+  .stackbox > summary::before {
+    content: "▸";
+    font-size: 9px;
+    transition: transform .15s;
+  }
+  .stackbox[open] > summary::before { transform: rotate(90deg); }
+  .stackbox > summary:hover { color: var(--accent); }
+  .sum-note {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 11px;
+    color: var(--ink-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .stackbox .filters { margin-top: 7px; }
+  .filters label.fgroup {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em;
+    color: var(--ink-3); text-transform: uppercase;
+    margin-right: 4px;
+    flex: 0 0 100%;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: 0;
+    text-transform: none;
+    padding: 2px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-2);
+    cursor: pointer;
+    user-select: none;
+    min-block-size: 28px;
+  }
+  .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .chip:has(input:checked) {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .chip:has(input:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .sortsel {
+    font-family: var(--mono); font-size: 12px;
+    padding: 5px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    min-block-size: 30px;
+    margin-inline-start: auto;
+  }
+  .result-count {
+    font-family: var(--mono); font-size: 12px; color: var(--ink-2);
+    margin: 0;
+    padding: 0 0 10px;
+    display: flex; gap: 14px; align-items: baseline;
+  }
+  .result-count button {
+    font-family: var(--mono); font-size: 12px;
+    background: none; border: 0; border-bottom: 1px dotted var(--ink-3);
+    color: var(--accent); cursor: pointer; padding: 0;
+    min-block-size: 24px;
+  }
+
+  /* ---------- grid & cards ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    gap: 14px;
+  }
+  .card {
+    container: card / inline-size;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 4;
+    min-inline-size: 0;
+  }
+  .card:has(a.card-link) { position: relative; }
+  .card:has(a.card-link:hover) { border-color: var(--accent); }
+  .card:has(a.card-link:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+  }
+  .card a.card-link:focus-visible { outline: none; }
+  .card:has(a.card-link) a:not(.card-link), .card:has(a.card-link) button,
+  .card:has(a.card-link) .tag {
+    position: relative; z-index: 1;
+  }
+  .card a.card-link::after { content: ""; position: absolute; inset: 0; }
+
+  /* header region */
+  .card > header {
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+    padding: 12px 15px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .glyph {
+    flex: none;
+    inline-size: 34px; block-size: 34px;
+    border-radius: var(--radius);
+    display: grid; place-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+  }
+  .glyph[data-g="macos"]  { background: #eef3fb; color: #1e4b8f; border-color: #cdddf2; }
+  .glyph[data-g="cli"]    { background: #1f2226; color: #d8e3d8; border-color: #1f2226; }
+  .glyph[data-g="web"]    { background: #eaf4ee; color: #166534; border-color: #cbe6d5; }
+  .glyph[data-g="lib"]    { background: #f3eefb; color: #6b21a8; border-color: #e0d2f4; }
+  .glyph[data-g="game"]   { background: #fdf1e6; color: #b0451d; border-color: #f3d9c6; }
+  .glyph[data-g="hw"]     { background: #eef1f3; color: #3f4a55; border-color: #d4dade; }
+  .glyph[data-g="doc"]    { background: #f6f4e7; color: #854d0e; border-color: #e9e2bd; }
+  .glyph[data-g="util"]   { background: #eef3f2; color: #0f766e; border-color: #cfe2df; }
+
+  .titles { min-inline-size: 0; flex: 1 1 auto; }
+  .titles h2 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+  .titles h2 a { color: inherit; text-decoration: none; }
+  .titles h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .titles .kind {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    margin-top: 2px;
+  }
+  .status {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 3px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .status[data-s="active"]     { color: var(--ok);    border-color: #bbe3c4; background: #eef8f0; }
+  .status[data-s="maintained"] { color: var(--ink-2); border-color: var(--line-strong); background: var(--surface-2); }
+  .status[data-s="complete"]   { color: #1e4b8f; border-color: #cdddf2; background: #eef3fb; }
+  .status[data-s="poc"]        { color: var(--warn); border-color: #ecd9a0; background: #fbf5e4; }
+  .status[data-s="deprecated"] { color: var(--stale); border-color: var(--line-strong); background: var(--surface-2); text-decoration: line-through; }
+
+  .badges {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .vis {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .vis svg { flex: none; }
+  .vis[data-v="public"]  { color: var(--ok);    border-color: #bbe3c4; background: #eef8f0; }
+  .vis[data-v="private"] { color: #b91c1c; border-color: #f0b8b8; background: #fdeeee; }
+  .vis[data-v="local"]   { color: var(--ink-3); border-color: var(--line-strong); background: var(--surface-2); }
+
+  /* content region */
+  .card > .content {
+    padding: 10px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .card > .content > p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 2px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .meta dt { color: var(--ink-3); }
+  .meta dd { margin: 0; color: var(--ink); min-inline-size: 0; overflow-wrap: anywhere; }
+  .meta dt, .meta dd { margin: 0; }
+  .meta dd a { color: var(--accent); text-decoration: none; }
+  .meta dd a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .meta dd .local { color: var(--ink-3); font-style: italic; }
+  .bar {
+    display: flex;
+    block-size: 5px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--line);
+  }
+  .bar i { display: block; block-size: 100%; }
+  .bar-legend {
+    display: flex; flex-wrap: wrap; gap: 3px 10px;
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink-3);
+  }
+  .bar-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .swatch { inline-size: 8px; block-size: 8px; border-radius: 2px; display: inline-block; }
+
+  /* stack chips */
+  .stack { display: flex; flex-wrap: wrap; flex-wrap: balance; gap: 5px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tag svg { flex: none; }
+  .tag:hover { border-color: var(--accent); color: var(--accent); }
+  .tag.more { background: transparent; border-style: dashed; color: var(--ink-3); }
+
+  /* footer region */
+  .card > footer {
+    border-top: 1px solid var(--line);
+    padding: 9px 15px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .card > footer .dates { flex: 1 1 auto; min-inline-size: 0; }
+  .card > footer .gh {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--ink-2); text-decoration: none;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 3px 8px;
+    background: var(--surface-2);
+  }
+  .card > footer .gh:hover { color: var(--accent); border-color: var(--accent); }
+  .card > footer .nolink {
+    border: 1px dashed var(--line-strong);
+    border-radius: 3px;
+    padding: 3px 8px;
+    color: var(--ink-3);
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--ink-3);
+    font-family: var(--mono);
+    font-size: 13px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+  }
+
+  /* narrow cards: keep everything stacked, tighten */
+  @container card (inline-size < 360px) {
+    .meta { grid-template-columns: 1fr; gap: 0 0; }
+    .meta dt { margin-top: 3px; }
+    .card > footer { flex-wrap: wrap; }
+  }
+
+  /* focus for chips & sort */
+  :where(a:any-link, button, input, select):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  /* motion + forced colors */
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    .skip-link { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .chip:has(input:checked), .status[data-s], .tag, .glyph { forced-color-adjust: none; border-color: CanvasText; }
+  }
+  @media print {
+    .toolbar, .search, .sortsel, .skip-link { display: none !important; }
+    .card { break-inside: avoid; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#content">Skip to content</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <h1>Projects</h1>
+    <p class="sub">dickiedyce — local repositories, generated 2026-12-08</p>
+
+    <dl class="stats" id="stats">
+      <div class="stat"><dt class="k">Repositories</dt><dd class="v"><span id="stat-total">—</span></dd></div>
+      <div class="stat"><dt class="k">Active &lt; 30 days</dt><dd class="v"><span id="stat-active">—</span><small> repos</small></dd></div>
+      <div class="stat"><dt class="k">Commits tracked</dt><dd class="v"><span id="stat-commits">—</span></dd></div>
+      <div class="stat"><dt class="k">Languages</dt><dd class="v"><span id="stat-langs">—</span><small> families</small></dd></div>
+      <div class="stat"><dt class="k">Span</dt><dd class="v"><span id="stat-span">—</span></dd></div>
+    </dl>
+  </div>
+</header>
+
+<main class="wrap" id="content">
+
+  <section class="toolbar" aria-label="Filter and sort projects">
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <label class="visually-hidden" for="q">Search projects</label>
+      <input id="q" type="search" placeholder="search name / description / stack" autocomplete="off">
+    </div>
+
+    <div class="filters" id="typeFilters" role="group" aria-label="Filter by kind">
+      <span class="fgroup">kind</span>
+    </div>
+    <div class="filters" id="visFilters" role="group" aria-label="Filter by visibility">
+      <span class="fgroup">vis</span>
+    </div>
+    <details class="stackbox">
+      <summary>stack <span id="stackSummary" class="sum-note">all</span></summary>
+      <div class="filters" id="stackFilters" role="group" aria-label="Filter by technology"></div>
+    </details>
+
+    <label class="visually-hidden" for="sort">Sort projects</label>
+    <select class="sortsel" id="sort">
+      <option value="recent">sort: recent activity</option>
+      <option value="oldest">sort: oldest first</option>
+      <option value="commits">sort: most commits</option>
+      <option value="name">sort: name</option>
+    </select>
+  </section>
+
+  <p class="result-count" role="status" aria-live="polite">
+    <span id="count">—</span>
+    <button type="button" id="reset" hidden>clear filters</button>
+  </p>
+
+  <div class="grid" id="grid"></div>
+
+</main>
+
+<script type="application/json" id="project-data">
+<!-- BEGIN:PROJECTS -->
+[]
+<!-- END:PROJECTS -->
+</script>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------------- tech stack definitions (icon + brand colour) ---------------- */
+  const TECH = {
+    swift:      { label: "Swift",        c: "#f05138" },
+    swiftui:    { label: "SwiftUI",      c: "#f05138" },
+    spritekit:  { label: "SpriteKit",    c: "#f05138" },
+    cloudkit:   { label: "CloudKit",     c: "#3b82f6" },
+    typescript: { label: "TypeScript",   c: "#3178c6" },
+    javascript: { label: "JavaScript",   c: "#d4a017" },
+    python:     { label: "Python",       c: "#3776ab" },
+    go:         { label: "Go",           c: "#00add8" },
+    rust:       { label: "Rust",         c: "#b7410e" },
+    zig:        { label: "Zig",          c: "#f7a41d" },
+    c:          { label: "C",            c: "#5c6bc0" },
+    shell:      { label: "Shell",        c: "#4eaa25" },
+    html:       { label: "HTML",         c: "#e34f26" },
+    css:        { label: "CSS",          c: "#1572b6" },
+    markdown:   { label: "Markdown",     c: "#5c6bc0" },
+    svelte:     { label: "Svelte",       c: "#ff3e00" },
+    tauri:      { label: "Tauri",        c: "#24c8db" },
+    tailwind:   { label: "Tailwind",     c: "#06b6d4" },
+    express:    { label: "Express",      c: "#6b7280" },
+    node:       { label: "Node.js",      c: "#5fa04e" },
+    postgres:   { label: "PostgreSQL",   c: "#4169e1" },
+    sqlite:     { label: "SQLite",       c: "#0f80cc" },
+    docker:     { label: "Docker",       c: "#2496ed" },
+    zmk:        { label: "ZMK",          c: "#64748b" },
+    zephyr:     { label: "Zephyr",       c: "#64748b" },
+    typst:      { label: "Typst",        c: "#2b8a3e" },
+    codemirror: { label: "CodeMirror",   c: "#d97757" },
+    playwright: { label: "Playwright",   c: "#2ead33" },
+    cypress:    { label: "Cypress",      c: "#69d3a7" },
+    vite:       { label: "Vite",         c: "#a855f7" },
+    postcss:    { label: "PostCSS",      c: "#dd3a0a" },
+    whisperkit: { label: "WhisperKit",   c: "#b0451d" },
+    mlx:        { label: "MLX",          c: "#b0451d" },
+    ollama:     { label: "Ollama",       c: "#6b7280" },
+    devjournal: { label: "DevJournal",   c: "#0f766e" },
+    mdbook:     { label: "mdBook",       c: "#b7410e" },
+    yaml:       { label: "YAML",         c: "#8b8b93" },
+    zod:        { label: "Zod",          c: "#6b7280" }
+  };
+
+  /* Tiny consistent 14px tech glyph: a filled rounded square with the stack's
+     first letter. Monochrome-safe, brand-coloured, no external assets. */
+  const techIcon = (key) => {
+    const t = TECH[key];
+    if (!t) return "";
+    const letter = t.label[0];
+    return `<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+      <rect x="0.5" y="0.5" width="13" height="13" rx="3" fill="${t.c}" fill-opacity="0.12" stroke="${t.c}" stroke-opacity="0.55"></rect>
+      <text x="7" y="10.2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8" font-weight="700" fill="${t.c}">${letter}</text>
+    </svg>`;
+  };
+
+  /* ---------------- project glyph (inline SVG, single-weight line icons) ---------------- */
+  const ICONS = {
+    db:     '<ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+    mic:    '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+    eye:    '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+    key:    '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2"/><path d="m17 6 2 2"/><path d="m14 9 2 2"/>',
+    book:   '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    map:    '<polygon points="1 6 8 2 16 6 23 2 23 18 16 22 8 18 1 22"/><path d="M8 2v16"/><path d="M16 6v16"/>',
+    coin:   '<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5a3 3 0 0 0-3-2c-1.7 0-3 .9-3 2s1.3 2 3 2 3 .9 3 2-1.3 2-3 2a3 3 0 0 1-3-2"/>',
+    clip:   '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/>',
+    users:  '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 15.2a5.5 5.5 0 0 1 5.5 4.8"/>',
+    csv:    '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>',
+    kbd:    '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
+    note:   '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
+    gear:   '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H10a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V10a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    term:   '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+    image:  '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+    tree:   '<circle cx="12" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="19" r="3"/><path d="M12 8v4"/><path d="M12 12H6v4"/><path d="M12 12h6v4"/>',
+    flow:   '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M6 9v3h12V9"/><path d="M12 12v3"/>',
+    focus:  '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    user:   '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    swap:   '<path d="M7 4 3 8l4 4"/><path d="M3 8h13a4 4 0 0 1 4 4v1"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8a4 4 0 0 1-4-4v-1"/>',
+    tick:   '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+    compass:'<circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 10.5 10.5 8.5 15.5 13.5 13.5"/>',
+    brush:  '<path d="M9.5 14.5 5 19c-1.5 1.5-2 4-2 4s2.5-.5 4-2l4.5-4.5"/><path d="m14 12 6.2-6.2a2.1 2.1 0 0 0-3-3L11 9z"/><path d="M11 9l4 4"/>',
+    play:   '<circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5"/>',
+    leaf:   '<path d="M11 20A7 7 0 0 1 4 13c0-6 6-9 16-9 0 10-3 16-9 16z"/><path d="M4 20c4-4 7-6 11-8"/>',
+    cal:    '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/>',
+    bell:   '<path d="M18 9a6 6 0 0 0-12 0c0 6-3 7-3 7h18s-3-1-3-7"/><path d="M10.5 20a2 2 0 0 0 3 0"/>',
+    file:   '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    grid:   '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    pen:    '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
+    gantt:  '<line x1="3" y1="6" x2="14" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="5" y1="18" x2="16" y2="18"/><circle cx="3" cy="6" r="1.4"/><circle cx="8" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/>',
+    git:    '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7"/><path d="M18 11.5c0 3-3 3.5-6 3.5"/>',
+    screen: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+    sum:    '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/><circle cx="8" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="8" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
+    cube:   '<path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5"/><path d="M12 12v10"/>',
+    api:    '<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 10.8 16.7 6.2"/><path d="M7.3 13.2l9.4 4.6"/>',
+    cards:  '<rect x="3" y="5" width="13" height="16" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0 5 5l-9.2 9.2a2.8 2.8 0 0 1-4-4z"/><path d="M14.7 6.3 18 3l3 3-3.3 3.3"/>',
+    dice:   '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/>',
+    layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/>',
+    lock:   '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/>',
+    unlock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/>',
+    local:  '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/><circle cx="12" cy="10" r="2"/>'
+  };
+
+  const KIND_LABEL = {
+    macos: "macOS app",
+    cli:   "CLI tool",
+    web:   "Web app",
+    lib:   "Library",
+    util:  "Utility",
+    game:  "Game",
+    hw:    "Hardware",
+    doc:   "Docs / skills"
+  };
+
+  const STATUS_LABEL = {
+    active:     "active",
+    maintained: "maintained",
+    complete:   "complete",
+    poc:        "proof of concept",
+    deprecated: "deprecated"
+  };
+
+  /* language-family colour for the activity bar */
+  const FAMILY = {
+    swift:      { label: "Swift",   c: "#f05138" },
+    ts:         { label: "TS / JS", c: "#3178c6" },
+    python:     { label: "Python",  c: "#3776ab" },
+    go:         { label: "Go",      c: "#00add8" },
+    rust:       { label: "Rust",    c: "#b7410e" },
+    zig:        { label: "Zig",     c: "#f7a41d" },
+    other:      { label: "Other",   c: "#8b8b93" }
+  };
+  const familyOf = (key) => {
+    if (["swift","swiftui","spritekit","cloudkit","whisperkit","mlx"].includes(key)) return "swift";
+    if (["typescript","javascript","node","html","css","svelte","tauri","tailwind","express","postcss","vite","zod","codemirror","playwright","cypress","sqlite","postgres","docker","mdbook","devjournal","markdown","yaml"].includes(key)) return "ts";
+    if (key === "python") return "python";
+    if (key === "go") return "go";
+    if (key === "rust") return "rust";
+    if (key === "zig") return "zig";
+    return "other";
+  };
+
+  /* ---------------- helpers ---------------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const fmt = (iso) => {
+    if (!iso) return "—";
+    const [y, m, d] = iso.split("-");
+    return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`;
+  };
+  const daysAgo = (iso) => {
+    if (!iso) return Infinity;
+    return (Date.parse("2026-12-09") - Date.parse(iso)) / 86400000;
+  };
+  const commitLabel = (n) => n === 1 ? "1 commit" : `${n} commits`;
+
+  /* ---------------- state ---------------- */
+  const state = {
+    q: "",
+    types: new Set(),
+    vis: new Set(),
+    stacks: new Set(),
+    sort: "recent"
+  };
+
+  const projects = JSON.parse(
+    $("#project-data").textContent.replace(/<!-- (BEGIN|END):PROJECTS -->/g, "")
+  );
+
+  /* ---------------- render: filter chips ---------------- */
+  const renderFilters = () => {
+    const typeBox = $("#typeFilters");
+    const counts = {};
+    projects.forEach(p => { counts[p.kind] = (counts[p.kind] || 0) + 1; });
+    Object.keys(KIND_LABEL).forEach(kind => {
+      if (!counts[kind]) return;
+      const label = document.createElement("label");
+      label.className = "chip";
+      label.innerHTML = `<input type="checkbox" value="${kind}" data-axis="types">
+        <span>${esc(KIND_LABEL[kind])} <span style="color:var(--ink-3)">${counts[kind]}</span></span>`;
+      typeBox.appendChild(label);
+    });
+
+    const visBox = $("#visFilters");
+    const visCounts = {};
+    projects.forEach(p => { if (p.vis) visCounts[p.vis] = (visCounts[p.vis] || 0) + 1; });
+    ["public", "private", "local"].forEach(v => {
+      if (!visCounts[v]) return;
+      const vm = VIS_META[v];
+      const label = document.createElement("label");
+      label.className = "chip";
+      label.innerHTML = `<input type="checkbox" value="${v}" data-axis="vis">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[vm.icon]}</svg>
+        <span>${esc(vm.label)} <span style="color:var(--ink-3)">${visCounts[v]}</span></span>`;
+      visBox.appendChild(label);
+    });
+
+    const stackBox = $("#stackFilters");
+    const stackCounts = {};
+    projects.forEach(p => p.stack.forEach(s => { stackCounts[s] = (stackCounts[s] || 0) + 1; }));
+    Object.entries(stackCounts)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .forEach(([key, n]) => {
+        const t = TECH[key];
+        if (!t) return;
+        const label = document.createElement("label");
+        label.className = "chip";
+        label.innerHTML = `<input type="checkbox" value="${key}" data-axis="stacks">
+          ${techIcon(key)}<span>${esc(t.label)} <span style="color:var(--ink-3)">${n}</span></span>`;
+        stackBox.appendChild(label);
+      });
+  };
+
+  const syncStackSummary = () => {
+    const el = $("#stackSummary");
+    if (!state.stacks.size) {
+      el.textContent = "all";
+    } else {
+      const names = [...state.stacks].map(k => TECH[k]?.label || k);
+      el.textContent = names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "");
+    }
+  };
+
+  /* ---------------- render: one card ---------------- */
+  const VIS_META = {
+    public:  { icon: "unlock", label: "public" },
+    private: { icon: "lock",   label: "private" },
+    local:   { icon: "local",  label: "local only" }
+  };
+  const visBadge = (vis) => {
+    const v = VIS_META[vis];
+    if (!v) return "";
+    return `<span class="vis" data-v="${esc(vis)}" title="${esc(v.label)}">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[v.icon]}</svg>
+      <span class="vis-label">${esc(v.label)}</span>
+    </span>`;
+  };
+  const cardHTML = (p) => {
+    const icon = ICONS[p.icon] || ICONS.file;
+    const linked = Boolean(p.gh);
+    const titleInner = `<span>${esc(p.name)}</span>`;
+    const h2 = linked
+      ? `<h2><a class="card-link" href="${esc(p.gh)}" rel="noopener">${titleInner}</a></h2>`
+      : `<h2>${titleInner}</h2>`;
+
+    const stackChips = p.stack.slice(0, 5).map(k =>
+      `<span class="tag" data-stack="${esc(k)}" role="button" tabindex="0"
+             aria-label="Filter by ${esc(TECH[k]?.label || k)}">${techIcon(k)}${esc(TECH[k]?.label || k)}</span>`
+    ).join("");
+    const moreCount = p.stack.length - 5;
+
+    /* language mix bar — only shown when a project spans more than one family */
+    const famCount = {};
+    p.stack.forEach(k => { const f = familyOf(k); famCount[f] = (famCount[f] || 0) + 1; });
+    const fams = Object.entries(famCount);
+    const totalFams = fams.reduce((a, [, n]) => a + n, 0);
+    const multiFam = fams.length > 1;
+    const bar = fams.map(([f, n]) =>
+      `<i style="width:${(n / totalFams * 100).toFixed(1)}%;background:${FAMILY[f].c}"></i>`
+    ).join("");
+    const legend = fams.map(([f]) =>
+      `<span><span class="swatch" style="background:${FAMILY[f].c}"></span>${esc(FAMILY[f].label)}</span>`
+    ).join("");
+    const barBlock = multiFam
+      ? `<div>
+          <div class="bar" role="img" aria-label="Language mix: ${esc(fams.map(([f]) => FAMILY[f].label).join(", "))}">${bar}</div>
+          <div class="bar-legend" aria-hidden="true">${legend}</div>
+        </div>`
+      : "";
+
+
+
+    const githubFoot = linked
+      ? `<a class="gh" href="${esc(p.gh)}" rel="noopener">
+           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.3 4.5 18.3 4.8 18.3 4.8c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
+           GitHub
+         </a>`
+      : `<span class="nolink">local only</span>`;
+
+    return `
+    <article class="card">
+      <header>
+        <div class="glyph" data-g="${esc(p.kind)}" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
+        </div>
+        <div class="titles">
+          ${h2}
+          <div class="kind">${esc(KIND_LABEL[p.kind] || p.kind)}</div>
+        </div>
+        <div class="badges">
+          ${visBadge(p.vis)}
+          <span class="status" data-s="${esc(p.status)}">${esc(STATUS_LABEL[p.status] || p.status)}</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <p>${esc(p.desc)}</p>
+        ${barBlock}
+        <dl class="meta">
+          <dt>stack</dt>
+          <dd><div class="stack">${stackChips}${moreCount > 0 ? `<span class="tag more">+${moreCount}</span>` : ""}</div></dd>
+          <dt>repo</dt><dd>${linked ? `<a href="${esc(p.gh)}" rel="noopener">${esc(p.gh.replace(/^https?:\/\//, ""))}</a>` : `<span class="local">local only — no remote</span>`}</dd>
+          <dt>commits</dt><dd>${p.first ? `${fmt(p.first)} → ${fmt(p.last)}` : "no commits yet"}</dd>
+          <dt>languages</dt><dd>${p.stack.map(k => esc(TECH[k]?.label || k)).join(" · ")}</dd>
+        </dl>
+      </div>
+
+      <footer>
+        <span class="dates">${esc(commitLabel(p.commits))} · ${p.first ? esc(p.first.slice(0, 4)) + "–" + esc(p.last.slice(0, 4)) : "unborn"}</span>
+        ${githubFoot}
+      </footer>
+    </article>`;
+  };
+
+  /* ---------------- filtering + sorting ---------------- */
+  const matches = (p) => {
+    if (state.types.size && !state.types.has(p.kind)) return false;
+    if (state.vis.size && !state.vis.has(p.vis)) return false;
+    if (state.stacks.size && !p.stack.some(s => state.stacks.has(s))) return false;
+    if (state.q) {
+      const hay = (p.name + " " + p.desc + " " + p.stack.join(" ") + " " + KIND_LABEL[p.kind]).toLowerCase();
+      if (!hay.includes(state.q)) return false;
+    }
+    return true;
+  };
+
+  const sorters = {
+    recent: (a, b) => (daysAgo(a.last) - daysAgo(b.last)) || a.name.localeCompare(b.name),
+    oldest: (a, b) => (daysAgo(b.first) - daysAgo(a.first)) || a.name.localeCompare(b.name),
+    commits: (a, b) => b.commits - a.commits || a.name.localeCompare(b.name),
+    name: (a, b) => a.name.localeCompare(b.name)
+  };
+
+  const grid = $("#grid");
+  const render = () => {
+    const visible = projects.filter(matches).sort(sorters[state.sort]);
+    grid.innerHTML = visible.length
+      ? visible.map(cardHTML).join("")
+      : `<p class="empty">No projects match the current filters.</p>`;
+    $("#count").textContent = `${visible.length} of ${projects.length} projects`;
+    const dirty = state.q || state.types.size || state.stacks.size || state.vis.size;
+    $("#reset").hidden = !dirty;
+    syncStackSummary();
+  };
+
+  /* ---------------- summary strip ---------------- */
+  const renderStats = () => {
+    const total = projects.length;
+    const active = projects.filter(p => daysAgo(p.last) < 30).length;
+    const commits = projects.reduce((a, p) => a + p.commits, 0);
+    const langs = new Set(projects.flatMap(p => p.stack.map(familyOf)));
+    const years = projects.filter(p => p.first).map(p => p.first.slice(0, 4));
+    const span = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : "—";
+    $("#stat-total").textContent = total;
+    $("#stat-active").textContent = active;
+    $("#stat-commits").textContent = commits.toLocaleString("en-GB");
+    $("#stat-langs").textContent = langs.size;
+    $("#stat-span").textContent = span;
+  };
+
+  /* ---------------- events ---------------- */
+  let debounce;
+  $("#q").addEventListener("input", (e) => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      state.q = e.target.value.trim().toLowerCase();
+      render();
+    }, 120);
+  });
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest('input[data-axis]');
+    if (!cb) return;
+    const set = state[cb.dataset.axis];
+    cb.checked ? set.add(cb.value) : set.delete(cb.value);
+    render();
+  });
+
+  document.addEventListener("click", (e) => {
+    const tag = e.target.closest(".tag[data-stack]");
+    if (tag) {
+      const key = tag.dataset.stack;
+      state.stacks.has(key) ? state.stacks.delete(key) : state.stacks.add(key);
+      syncChips();
+      render();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const tag = e.target.closest?.(".tag[data-stack]");
+    if (tag) { e.preventDefault(); tag.click(); }
+  });
+
+  const syncChips = () => {
+    document.querySelectorAll('input[data-axis="stacks"]').forEach(cb => {
+      cb.checked = state.stacks.has(cb.value);
+    });
+    document.querySelectorAll('input[data-axis="types"]').forEach(cb => {
+      cb.checked = state.types.has(cb.value);
+    });
+    document.querySelectorAll('input[data-axis="vis"]').forEach(cb => {
+      cb.checked = state.vis.has(cb.value);
+    });
+  };
+
+  $("#sort").addEventListener("change", (e) => {
+    state.sort = e.target.value;
+    render();
+  });
+
+  $("#reset").addEventListener("click", () => {
+    state.q = "";
+    state.types.clear();
+    state.vis.clear();
+    state.stacks.clear();
+    $("#q").value = "";
+    syncChips();
+    render();
+    $("#q").focus();
+  });
+
+  /* ---------------- boot ---------------- */
+  renderFilters();
+  renderStats();
+  render();
+})();
+</script>
+</body>
+</html>
