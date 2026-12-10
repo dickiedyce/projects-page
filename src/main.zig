@@ -23,6 +23,7 @@ const Project = struct {
     last: []const u8,
     commits: i64,
     gh: []const u8,
+    vis: Visibility,
 };
 
 const Overrides = struct {
@@ -229,6 +230,8 @@ fn emitProjects(alloc: Allocator, projects: []const Project) ![]u8 {
         try w.print(",\"commits\":{d}", .{p.commits});
         try w.writeAll(",\"gh\":");
         try jsonString(w, p.gh);
+        try w.writeAll(",\"vis\":");
+        try jsonString(w, visStr(p.vis));
         try w.writeAll("}");
         if (idx + 1 < projects.len) try w.writeAll(",");
         try w.writeAll("\n");
@@ -382,6 +385,7 @@ fn buildProject(
 
     const remote_raw = trim(try runGit(alloc, io, full, &.{ "remote", "get-url", "origin" }));
     const gh = normalizeGh(alloc, remote_raw);
+    const vis = classify(alloc, io, gh);
 
     const kind = overrides.kind.get(name) orelse inferKind(alloc, io, full);
     const icon = overrides.icon.get(name) orelse iconForKind(kind);
@@ -397,6 +401,7 @@ fn buildProject(
         .last = last_raw,
         .commits = commits,
         .gh = gh,
+        .vis = vis,
     };
 }
 
@@ -420,6 +425,54 @@ fn runGit(alloc: Allocator, io: std.Io, cwd: []const u8, argv: []const []const u
     return alloc.dupe(u8, result.stdout) catch "";
 }
 
+/// Run an arbitrary command, return trimmed stdout ("" on failure).
+fn runCmd(alloc: Allocator, io: std.Io, argv: []const []const u8) ![]const u8 {
+    const result = process.run(alloc, io, .{
+        .argv = argv,
+        .stdout_limit = .limited(1024 * 1024),
+    }) catch return alloc.dupe(u8, "") catch "";
+    defer alloc.free(result.stderr);
+    defer alloc.free(result.stdout);
+    return alloc.dupe(u8, trim(result.stdout)) catch "";
+}
+
+// ---------------------------------------------------------------------------
+// Visibility classification
+// ---------------------------------------------------------------------------
+/// A repo's visibility with respect to a public page.
+///   .public  – GitHub repo, visibility=public  → safe to publish
+///   .private – GitHub repo, visibility=private → unsafe
+///   .local   – no GitHub remote (or lookup impossible) → unsafe unless opted in
+const Visibility = enum { pub_, private_, local_ };
+
+/// String form emitted into the JSON ("public" | "private" | "local").
+fn visStr(v: Visibility) []const u8 {
+    return switch (v) {
+        .pub_ => "public",
+        .private_ => "private",
+        .local_ => "local",
+    };
+}
+
+/// Classify a project by its `gh` URL (empty string ⇒ local).
+/// Uses `gh api repos/<owner>/<repo> --jq .private` to read GitHub's own
+/// visibility flag. Network call; returns .local_ if `gh` is missing/unauthed
+/// or the lookup fails (fail-safe: not proven public).
+fn classify(alloc: Allocator, io: std.Io, gh: []const u8) Visibility {
+    if (gh.len == 0) return .local_;
+    // gh URL is https://github.com/<owner>/<repo>
+    const prefix = "https://github.com/";
+    if (!std.mem.startsWith(u8, gh, prefix)) return .local_;
+    const slug = gh[prefix.len..];
+    if (slug.len == 0 or std.mem.indexOfScalar(u8, slug, '/') == null) return .local_;
+
+    const api_path = std.fmt.allocPrint(alloc, "repos/{s}", .{slug}) catch return .local_;
+    const out = runCmd(alloc, io, &.{ "gh", "api", api_path, "--jq", ".private" }) catch return .local_;
+    if (eql(out, "true")) return .private_;
+    if (eql(out, "false")) return .pub_;
+    return .local_; // unknown → fail-safe
+}
+
 // ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
@@ -432,8 +485,12 @@ pub fn main(init: process.Init) !void {
     _ = args_it.skip(); // argv[0]
 
     var write_back = false;
+    var include_private = false;
+    var include_local = false;
     while (args_it.next()) |arg| {
         if (eql(arg, "--write-back")) write_back = true;
+        if (eql(arg, "--include-private")) include_private = true;
+        if (eql(arg, "--include-local")) include_local = true;
     }
 
     const cwd = process.currentPathAlloc(io, alloc) catch |err| {
@@ -488,6 +545,18 @@ pub fn main(init: process.Init) !void {
         if (!included and !(has_git and has_meta)) continue;
 
         const p = try buildProject(alloc, io, root, name, &overrides);
+
+        // Visibility gate: by default only proven-public GitHub repos are
+        // published. .private needs --include-private; .local (no remote)
+        // needs --include-local.
+        const vis = p.vis;
+        const show = switch (vis) {
+            .pub_ => true,
+            .private_ => include_private,
+            .local_ => include_local,
+        };
+        if (!show) continue;
+
         try projects.append(p);
     }
 
@@ -517,6 +586,13 @@ pub fn main(init: process.Init) !void {
     defer out_dir.close(io);
     try out_dir.writeFile(io, .{ .sub_path = "index.html", .data = out });
 
-    std.debug.print("projects-page: wrote {d} projects to index.html\n", .{projects.items.len});
+    std.debug.print("projects-page: wrote {d} projects to index.html", .{projects.items.len});
+    if (!include_private or !include_local) {
+        std.debug.print(" (hidden: private={s} local={s})", .{
+            if (include_private) "shown" else "hidden",
+            if (include_local) "shown" else "hidden",
+        });
+    }
+    std.debug.print("\n", .{});
     if (write_back) std.debug.print("note: --write-back is not implemented yet; skipping toml edits\n", .{});
 }

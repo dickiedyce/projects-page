@@ -16,6 +16,8 @@ pub fn build(b: *std.Build) void {
 
     const run_cmd = b.addRunArtifact(exe);
     run_cmd.step.dependOn(b.getInstallStep());
+    // Forward `zig build run -- <flags>` to the program (e.g. --include-private).
+    run_cmd.addPassthruArgs();
 
     const run_step = b.step("run", "Regenerate index.html from repos in the parent folder");
     run_step.dependOn(&run_cmd.step);

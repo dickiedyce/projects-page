@@ -1,2 +1,10 @@
 .zig-cache/
 zig-out/
+
+# Generated, local-only: this is YOUR data (all your repos, including private
+# ones). Never commit it. The generator writes it here; view it locally.
+index.html
+
+# Your per-repo config: contains private project names. Keep it local.
+# The repo ships overrides.example.json as a starting point.
+overrides.json
