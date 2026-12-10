@@ -1,0 +1,17 @@
+{
+  "_comment": "Hand-tuned overrides for the projects-page generator. kind/icon are authored per project; include/exclude override the default discovery rule (git repo + .devjournal.toml). Copy to overrides.json and edit.",
+  "include": [],
+  "exclude": [
+    "dotfiles",
+    "some-folder-that-is-not-a-project"
+  ],
+  "kind": {
+    "my-cli-tool": "cli",
+    "my-mac-app": "macos",
+    "my-web-app": "web"
+  },
+  "icon": {
+    "my-mac-app": "layout",
+    "my-cli-tool": "gear"
+  }
+}

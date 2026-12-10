@@ -7,6 +7,11 @@ The page design lives in `index.html` and is hand-editable. The generator
 **only** rewrites the JSON between two marker comments — it never touches the
 CSS or the rendering JS.
 
+> **The tool is public; your data is not.** This repository is the generator.
+The files it produces — `index.html` (all your repos, including private ones)
+and `overrides.json` (your per-repo config) — are **local-only and gitignored**.
+They describe *your* projects, so they are never committed here.
+
 ## Run
 
 Requires [Zig 0.17.1](https://ziglang.org/download/) and `git`.
@@ -28,11 +33,16 @@ A directory in the parent folder counts as a project if it has **both**
 ```json
 {
   "include": ["some-folder-without-git"],
-  "exclude": ["dotfiles", "journal"],
-  "kind": { "AchaeaDB": "lib" },
-  "icon": { "Vocoder": "mic" }
+  "exclude": ["dotfiles", "a-folder-that-is-not-a-project"],
+  "kind": { "my-cli-tool": "cli" },
+  "icon": { "my-mac-app": "layout" }
 }
 ```
+
+`overrides.json` is your local config (it names your repos) and is gitignored.
+Copy `overrides.example.json` to `overrides.json` and edit it. Note that a
+project's authored `description`/`status`/`tech` live in that repo's own
+`.devjournal.toml`, not here.
 
 ## Where each field comes from
 
