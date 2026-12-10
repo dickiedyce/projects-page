@@ -9,6 +9,8 @@ CSS or the rendering JS.
 
 ## Run
 
+Requires [Zig 0.17.1](https://ziglang.org/download/) and `git`.
+
 ```sh
 zig build run
 ```
@@ -71,3 +73,7 @@ text.
 
 If `index.html` is missing, the generator writes a minimal working skeleton
 (markers + a tiny render script) so the repo is usable from day zero.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
