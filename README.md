@@ -40,7 +40,7 @@ A directory in the parent folder counts as a project if it has **both**
 | `desc` | `.devjournal.toml` → `description` | `""` |
 | `status` | toml `status` | `"poc"` |
 | `stack` | toml `tech`, lowercased (`"PostgreSQL"` → `"postgres"`) | inferred from `go.mod` / `Cargo.toml` / `package.json` / `Package.swift` / … |
-| `first`, `last`, `commits` | `git log` / `git rev-list --count HEAD` | `"1970-01-01"` / `0` for non-git |
+| `first`, `last`, `commits` | `git log` / `git rev-list --count HEAD` | `""` / `""` / `0` when a repo has no commits (the page renders these as "no commits yet") |
 | `gh` | `git remote get-url origin`, normalised to a GitHub URL | `""` |
 | `kind` | `overrides.json` | inferred from file patterns (`Package.swift`→`macos`, `package.json`→`web`, `go.mod`→`cli`, else `util`) |
 | `icon` | `overrides.json` | derived from `kind` |

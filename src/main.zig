@@ -393,8 +393,8 @@ fn buildProject(
         .status = if (meta.status.len > 0) meta.status else "poc",
         .desc = meta.description,
         .stack = try stack_list.toOwnedSlice(),
-        .first = if (first_raw.len > 0) first_raw else "1970-01-01",
-        .last = if (last_raw.len > 0) last_raw else "1970-01-01",
+        .first = first_raw,
+        .last = last_raw,
         .commits = commits,
         .gh = gh,
     };
