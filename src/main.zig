@@ -466,7 +466,6 @@ pub fn main(init: process.Init) !void {
     while (dir_it.next(io) catch null) |entry| {
         if (entry.kind != .directory) continue;
         const name = alloc.dupe(u8, entry.name) catch continue;
-        if (eql(name, "projects-page")) continue;
 
         var excluded = false;
         for (overrides.exclude) |e| {
