@@ -37,16 +37,14 @@ A directory in the parent folder counts as a project if it has **both**
 ```json
 {
   "include": ["some-folder-without-git"],
-  "exclude": ["dotfiles", "a-folder-that-is-not-a-project"],
-  "kind": { "my-cli-tool": "cli" },
-  "icon": { "my-mac-app": "layout" }
+  "exclude": ["dotfiles", "a-folder-that-is-not-a-project"]
 }
 ```
 
 `overrides.json` is your local config (it names your repos) and is gitignored.
-Copy `overrides.example.json` to `overrides.json` and edit it. Note that a
-project's authored `description`/`status`/`tech` live in that repo's own
-`.devjournal.toml`, not here.
+Copy `overrides.example.json` to `overrides.json` and edit it. All authored
+metadata (`description`/`status`/`tech`/`kind`/`icon`/`vis`) lives in each
+repo's own `.devjournal.toml`, not here.
 
 ## Where each field comes from
 
@@ -79,10 +77,11 @@ zig build run -- --include-private --include-local   # everything
 Each project carries a `vis` field (`public` / `private` / `local`); the cards
 show a matching badge and the toolbar lets you filter by it.
 
-The `.devjournal.toml` is **read-only** to the generator. A `--write-back`
-flag is reserved for updating the toml in future; when it does, every change
-it makes will also be logged to the DevJournal backlog so new projects stay
-compliant.
+The `.devjournal.toml` is authored in each repo and is the single source of
+truth for project metadata. `--write-back` lets the generator refresh it: it
+caches an inferred `tech` when the toml has none and a stale/absent `vis`, so
+future runs are exact and skip the per-repo `gh api` call. Every change it
+makes is also logged to the DevJournal backlog.
 
 ## The template & splice contract
 
