@@ -286,6 +286,8 @@
   .glyph[data-g="hw"]     { background: #eef1f3; color: #3f4a55; border-color: #d4dade; }
   .glyph[data-g="doc"]    { background: #f6f4e7; color: #854d0e; border-color: #e9e2bd; }
   .glyph[data-g="util"]   { background: #eef3f2; color: #0f766e; border-color: #cfe2df; }
+  .glyph.glyph-img { padding: 0; overflow: hidden; }
+  .glyph.glyph-img img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
 
   .titles { min-inline-size: 0; flex: 1 1 auto; }
   .titles h2 {
@@ -783,6 +785,15 @@
   };
   const cardHTML = (p) => {
     const icon = ICONS[p.icon] || ICONS.file;
+    // real project icon (docs/icons/<file>) when the toml has one; else the glyph
+    const glyphBlock = p.iconFile
+      ? `<div class="glyph glyph-img" data-g="${esc(p.kind)}" aria-hidden="true">
+           <img src="docs/icons/${esc(p.iconFile)}" alt="">
+         </div>`
+      : `<div class="glyph" data-g="${esc(p.kind)}" aria-hidden="true">
+           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
+         </div>`;
     const linked = Boolean(p.gh);
     const titleInner = `<span>${esc(p.name)}</span>`;
     const h2 = linked
@@ -826,10 +837,7 @@
     return `
     <article class="card">
       <header>
-        <div class="glyph" data-g="${esc(p.kind)}" aria-hidden="true">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
-        </div>
+        ${glyphBlock}
         <div class="titles">
           ${h2}
           <div class="kind">${esc(KIND_LABEL[p.kind] || p.kind)}</div>

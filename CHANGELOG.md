@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-11
+
+### Added
+- **Schema-driven project metadata.** `kind`, `icon`, `tech`, and `vis` now live
+  in each repo's `.devjournal.toml` `[project_meta]` block (authoritative),
+  replacing the per-repo `overrides.json` maps.
+- **Real project icons.** `icon = "<repo-relative .png/.svg path>"` renders the
+  project's actual icon (copied to `docs/icons/` at generate time), falling
+  back to the generic glyph derived from `kind` when absent.
+- **Cached `vis`** (`public`/`private`/`local`) in the toml avoids a `gh api`
+  call per repo per run.
+- `scripts/migrate-schema.py` one-shot backfills the schema across all repos.
+
+### Changed
+- Generator reads `kind`/`icon`/`tech`/`vis` from the toml (hard cutover);
+  `overrides.json` now holds only `include`/`exclude`.
+- `docs/icons/` (real project icons) is generated and gitignored — never
+  committed, since it carries private-project branding.
+- `.devjournal.toml` is gitignored (it holds machine-local vault paths) —
+  matching the convention in most other projects; the generator reads it at
+  runtime but it is not committed.
+
 ## [0.2.2] - 2026-12-11
 
 ### Added
@@ -60,6 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Emits empty `first`/`last` for repos with no commits (rendered as
   "no commits yet" / "unborn" rather than a fake epoch date).
 
+[0.3.0]: https://github.com/dickiedyce/projects-page/releases/tag/v0.3.0
 [0.2.2]: https://github.com/dickiedyce/projects-page/releases/tag/v0.2.2
 [0.2.1]: https://github.com/dickiedyce/projects-page/releases/tag/v0.2.1
 [0.2.0]: https://github.com/dickiedyce/projects-page/releases/tag/v0.2.0

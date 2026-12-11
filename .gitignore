@@ -5,6 +5,10 @@ zig-out/
 # ones). Never commit it. The generator writes it here; view it locally.
 index.html
 
+# Real project icons copied from your repos (private-project branding).
+# Generated locally by the generator; never commit.
+docs/icons/
+
 # Your per-repo config: contains private project names. Keep it local.
 # The repo ships overrides.example.json as a starting point.
 overrides.json
@@ -12,3 +16,7 @@ overrides.json
 # Node deps (only used by the screenshot tooling)
 node_modules/
 package-lock.json
+
+# Local devjournal project config (points at the machine-local vault path).
+# Generated/read at runtime; never commit.
+.devjournal.toml

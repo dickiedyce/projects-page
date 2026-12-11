@@ -14,6 +14,9 @@ const DATA_TAG = "id=\"project-data\"";
 // ---------------------------------------------------------------------------
 const Project = struct {
     name: []const u8,
+    tomlPath: []const u8, // absolute path to the project's .devjournal.toml
+    techRaw: []const []const u8, // toml `tech` labels as authored ([] = inferred)
+    visRaw: []const u8, // toml `vis` string as authored ("" = absent)
     kind: []const u8,
     icon: []const u8,
     status: []const u8,
@@ -24,13 +27,13 @@ const Project = struct {
     commits: i64,
     gh: []const u8,
     vis: Visibility,
+    iconFile: []const u8, // repo-relative source path to a real icon file, "" if none
+    iconOut: []const u8, // output filename in docs/icons/ (e.g. "my-app.svg"), "" if none
 };
 
 const Overrides = struct {
     include: [][]const u8,
     exclude: [][]const u8,
-    kind: std.StringHashMap([]const u8),
-    icon: std.StringHashMap([]const u8),
 };
 
 // ---------------------------------------------------------------------------
@@ -77,6 +80,10 @@ fn fileExists(alloc: Allocator, io: std.Io, path: []const u8) bool {
 const TomlMeta = struct {
     description: []const u8 = "",
     status: []const u8 = "",
+    kind: []const u8 = "",
+    icon: []const u8 = "",
+    vis: []const u8 = "",
+    repo: []const u8 = "",
     tech: []const []const u8 = &.{},
 };
 
@@ -111,6 +118,12 @@ fn parseTomlMeta(alloc: Allocator, src: []const u8) TomlMeta {
             meta.description = unquote(alloc, val);
         } else if (eql(key, "status")) {
             meta.status = unquote(alloc, val);
+        } else if (eql(key, "kind")) {
+            meta.kind = unquote(alloc, val);
+        } else if (eql(key, "icon")) {
+            meta.icon = unquote(alloc, val);
+        } else if (eql(key, "vis")) {
+            meta.vis = unquote(alloc, val);
         } else if (eql(key, "tech")) {
             const open = std.mem.indexOfScalar(u8, val, '[') orelse continue;
             const close = std.mem.lastIndexOfScalar(u8, val, ']') orelse continue;
@@ -120,6 +133,8 @@ fn parseTomlMeta(alloc: Allocator, src: []const u8) TomlMeta {
                 const t = unquote(alloc, trim(e));
                 if (t.len > 0) tech_list.append(t) catch {};
             }
+        } else if (eql(key, "repo")) {
+            meta.repo = unquote(alloc, val);
         }
     }
     meta.tech = tech_list.toOwnedSlice() catch &.{};
@@ -151,8 +166,6 @@ fn parseOverrides(alloc: Allocator, src: []const u8) !Overrides {
     const T = struct {
         include: []const []const u8 = &.{},
         exclude: []const []const u8 = &.{},
-        kind: ?std.json.Value = null,
-        icon: ?std.json.Value = null,
     };
     const parsed = try std.json.parseFromSlice(T, alloc, src, .{ .ignore_unknown_fields = true });
     defer parsed.deinit();
@@ -160,28 +173,9 @@ fn parseOverrides(alloc: Allocator, src: []const u8) !Overrides {
     var ov: Overrides = .{
         .include = alloc.alloc([]const u8, parsed.value.include.len) catch &.{},
         .exclude = alloc.alloc([]const u8, parsed.value.exclude.len) catch &.{},
-        .kind = std.StringHashMap([]const u8).init(alloc),
-        .icon = std.StringHashMap([]const u8).init(alloc),
     };
     for (parsed.value.include, 0..) |v, i| ov.include[i] = v;
     for (parsed.value.exclude, 0..) |v, i| ov.exclude[i] = v;
-
-    if (parsed.value.kind) |kv| {
-        if (kv == .object) {
-            var it = kv.object.iterator();
-            while (it.next()) |e| {
-                if (e.value_ptr.* == .string) try ov.kind.put(e.key_ptr.*, e.value_ptr.*.string);
-            }
-        }
-    }
-    if (parsed.value.icon) |iv| {
-        if (iv == .object) {
-            var it = iv.object.iterator();
-            while (it.next()) |e| {
-                if (e.value_ptr.* == .string) try ov.icon.put(e.key_ptr.*, e.value_ptr.*.string);
-            }
-        }
-    }
     return ov;
 }
 
@@ -189,8 +183,6 @@ fn emptyOverrides(alloc: Allocator) Overrides {
     return .{
         .include = alloc.alloc([]const u8, 0) catch &.{},
         .exclude = alloc.alloc([]const u8, 0) catch &.{},
-        .kind = std.StringHashMap([]const u8).init(alloc),
-        .icon = std.StringHashMap([]const u8).init(alloc),
     };
 }
 
@@ -232,6 +224,8 @@ fn emitProjects(alloc: Allocator, projects: []const Project) ![]u8 {
         try jsonString(w, p.gh);
         try w.writeAll(",\"vis\":");
         try jsonString(w, visStr(p.vis));
+        try w.writeAll(",\"iconFile\":");
+        try jsonString(w, p.iconOut);
         try w.writeAll("}");
         if (idx + 1 < projects.len) try w.writeAll(",");
         try w.writeAll("\n");
@@ -321,7 +315,6 @@ fn buildProject(
     io: std.Io,
     root: []const u8,
     name: []const u8,
-    overrides: *const Overrides,
 ) !Project {
     const full = pathJoin(alloc, &.{ root, name });
 
@@ -343,13 +336,24 @@ fn buildProject(
 
     const remote_raw = trim(try runGit(alloc, io, full, &.{ "remote", "get-url", "origin" }));
     const gh = normalizeGh(alloc, remote_raw);
-    const vis = classify(alloc, io, gh);
+    // vis: cached in the toml; fall back to a network classification.
+    const vis = visFromStr(meta.vis) orelse classify(alloc, io, gh);
 
-    const kind = overrides.kind.get(name) orelse inferKind(alloc, io, full);
-    const icon = overrides.icon.get(name) orelse iconForKind(kind);
+    // kind: toml is authoritative (hard cutover); file-pattern inference as fallback.
+    const kind = if (meta.kind.len > 0) meta.kind else inferKind(alloc, io, full);
+    // icon: a real repo-relative icon file wins; otherwise a glyph derived from kind.
+    const iconFile = meta.icon;
+    const icon = if (iconFile.len > 0) "file" else iconForKind(kind);
+    const iconOut = if (iconFile.len > 0)
+        std.fmt.allocPrint(alloc, "{s}{s}", .{ name, std.fs.path.extension(iconFile) }) catch ""
+    else
+        "";
 
     return Project{
         .name = name,
+        .tomlPath = toml_path,
+        .techRaw = meta.tech,
+        .visRaw = meta.vis,
         .kind = kind,
         .icon = icon,
         .status = if (meta.status.len > 0) meta.status else "poc",
@@ -360,7 +364,37 @@ fn buildProject(
         .commits = commits,
         .gh = gh,
         .vis = vis,
+        .iconFile = iconFile,
+        .iconOut = iconOut,
     };
+}
+
+// Copy each project's real icon file into <page_dir>/docs/icons/<name>.<ext>
+// so the generated page can reference it locally. Returns the number copied.
+// Copy each project's real icon file into <page_dir>/docs/icons/<name>.<ext>
+// so the generated page can reference it locally. Returns the number copied.
+fn copyIcons(alloc: Allocator, io: std.Io, root: []const u8, page_dir: []const u8, projects: []const Project) !usize {
+    const icons_dir = pathJoin(alloc, &.{ page_dir, "docs", "icons" });
+
+    var cwd = std.Io.Dir.cwd();
+    // create the nested docs/icons directory (ignore if it already exists)
+    cwd.createDirPath(io, icons_dir) catch {};
+
+    var out_dir = std.Io.Dir.openDirAbsolute(io, icons_dir, .{}) catch return 0;
+    defer out_dir.close(io);
+
+    var n: usize = 0;
+    for (projects) |p| {
+        if (p.iconFile.len == 0) continue;
+        const src_path = pathJoin(alloc, &.{ root, p.name, p.iconFile });
+        const bytes = readFileAllocQuiet(alloc, io, src_path);
+        if (bytes.len == 0) continue;
+        const ext = std.fs.path.extension(p.iconFile);
+        const out_name = std.fmt.allocPrint(alloc, "{s}{s}", .{ p.name, ext }) catch continue;
+        out_dir.writeFile(io, .{ .sub_path = out_name, .data = bytes }) catch continue;
+        n += 1;
+    }
+    return n;
 }
 
 // ---------------------------------------------------------------------------
@@ -368,7 +402,6 @@ fn buildProject(
 // ---------------------------------------------------------------------------
 fn runGit(alloc: Allocator, io: std.Io, cwd: []const u8, argv: []const []const u8) ![]const u8 {
     var full_argv = std.array_list.Managed([]const u8).init(alloc);
-    defer full_argv.deinit();
     try full_argv.append("git");
     try full_argv.append("-C");
     try full_argv.append(cwd);
@@ -412,6 +445,14 @@ fn visStr(v: Visibility) []const u8 {
     };
 }
 
+/// Parse a cached `vis` string from the toml. Returns null if absent/unrecognised.
+fn visFromStr(s: []const u8) ?Visibility {
+    if (eql(s, "public")) return .pub_;
+    if (eql(s, "private")) return .private_;
+    if (eql(s, "local")) return .local_;
+    return null;
+}
+
 /// Classify a project by its `gh` URL (empty string ⇒ local).
 /// Uses `gh api repos/<owner>/<repo> --jq .private` to read GitHub's own
 /// visibility flag. Network call; returns .local_ if `gh` is missing/unauthed
@@ -429,6 +470,172 @@ fn classify(alloc: Allocator, io: std.Io, gh: []const u8) Visibility {
     if (eql(out, "true")) return .private_;
     if (eql(out, "false")) return .pub_;
     return .local_; // unknown → fail-safe
+}
+
+// ---------------------------------------------------------------------------
+// .devjournal.toml write-back (authoritative schema edits + backlog logging)
+// ---------------------------------------------------------------------------
+const KEY_ORDER = [_][]const u8{ "description", "repo", "tech", "status", "kind", "icon", "vis" };
+
+fn tomlStr(alloc: Allocator, v: []const u8) []const u8 {
+    return std.fmt.allocPrint(alloc, "\"{s}\"", .{v}) catch "\"\"";
+}
+
+fn renderTech(alloc: Allocator, tech: []const []const u8) []const u8 {
+    var aw: std.Io.Writer.Allocating = .init(alloc);
+    defer aw.deinit();
+    const w = &aw.writer;
+    w.writeAll("[") catch return "[]";
+    for (tech, 0..) |t, i| {
+        if (i > 0) w.writeAll(", ") catch return "[]";
+        w.print("\"{s}\"", .{t}) catch return "[]";
+    }
+    w.writeAll("]") catch return "[]";
+    return alloc.dupe(u8, aw.written()) catch "[]";
+}
+
+/// Render the canonical `[project_meta]` section from key→value pairs.
+/// Fixed key order keeps the file tidy and diffs stable.
+fn renderMetaSection(alloc: Allocator, map: *std.StringHashMapUnmanaged([]const u8)) []const u8 {
+    var aw: std.Io.Writer.Allocating = .init(alloc);
+    defer aw.deinit();
+    const w = &aw.writer;
+    w.writeAll("[project_meta]\n") catch return "[project_meta]\n";
+    for (KEY_ORDER) |k| {
+        const v = map.get(k) orelse continue;
+        w.print("{s} = {s}\n", .{ k, v }) catch continue;
+    }
+    return alloc.dupe(u8, aw.written()) catch "[project_meta]\n";
+}
+
+/// Set/replace `key = value` in a toml's `[project_meta]` section, preserving
+/// everything outside it. Returns the full new toml text.
+fn upsertMetaKey(alloc: Allocator, src: []const u8, key: []const u8, value: []const u8) []const u8 {
+    var map = std.StringHashMapUnmanaged([]const u8).empty;
+    parseTomlMetaInto(alloc, src, &map);
+    map.put(alloc, key, value) catch return src;
+    const section = renderMetaSection(alloc, &map);
+
+    // Find the existing [project_meta] section span.
+    var section_start: ?usize = null;
+    var section_end: usize = src.len;
+    var pos: usize = 0;
+    var it = std.mem.splitScalar(u8, src, '\n');
+    while (it.next()) |raw_line| {
+        const line = trim(raw_line);
+        if (line.len > 0 and line[0] == '[') {
+            if (section_start != null and !eql(line, "[project_meta]")) {
+                section_end = pos;
+                break;
+            }
+            if (eql(line, "[project_meta]")) section_start = pos;
+        }
+        pos += raw_line.len + 1; // +1 for the newline
+    }
+
+    if (section_start) |s| {
+        return std.fmt.allocPrint(alloc, "{s}{s}{s}", .{ src[0..s], section, src[section_end..] }) catch src;
+    }
+    // No section yet: append one.
+    const sep: []const u8 = if (src.len > 0 and src[src.len - 1] == '\n') "\n" else "\n\n";
+    return std.fmt.allocPrint(alloc, "{s}{s}{s}", .{ src, sep, section }) catch src;
+}
+
+/// Parse `[project_meta]` into a key→rendered-value map (values keep their
+/// toml syntax: quoted strings, inline arrays).
+fn parseTomlMetaInto(alloc: Allocator, src: []const u8, map: *std.StringHashMapUnmanaged([]const u8)) void {
+    var in_section = false;
+    var it = std.mem.splitScalar(u8, src, '\n');
+    while (it.next()) |raw_line| {
+        const line = trim(raw_line);
+        if (line.len == 0) continue;
+        if (line[0] == '[') {
+            in_section = eql(line, "[project_meta]");
+            continue;
+        }
+        if (!in_section) continue;
+        const eq = std.mem.indexOfScalar(u8, line, '=') orelse continue;
+        const key = alloc.dupe(u8, trim(line[0..eq])) catch continue;
+        const val = alloc.dupe(u8, trim(line[eq + 1 ..])) catch continue;
+        map.put(alloc, key, val) catch {};
+    }
+}
+
+/// Write a fresh `vis` value into the toml (so future runs skip the gh API),
+/// then log the change to the DevJournal backlog as the schema policy requires.
+fn writeBackVis(alloc: Allocator, io: std.Io, p: Project, new_vis: Visibility) void {
+    const vis = visStr(new_vis);
+    const old_src = readFileAllocQuiet(alloc, io, p.tomlPath);
+    if (old_src.len == 0) return;
+    const new_src = upsertMetaKey(alloc, old_src, "vis", tomlStr(alloc, vis));
+    if (eql(new_src, old_src)) return;
+
+    writeFileAbsolute(io, p.tomlPath, new_src);
+
+    std.debug.print("write-back: {s} vis -> {s}\n", .{ p.name, vis });
+    logBacklogItem(alloc, io, std.fmt.allocPrint(
+        alloc,
+        "projects-page --write-back: cached vis=\"{s}\" in {s}/.devjournal.toml (was stale/absent)",
+        .{ vis, p.name },
+    ) catch return);
+}
+
+/// Append an item to the DevJournal backlog in the cwd project's journal
+/// (same as `devjournal backlog add`), so schema edits stay visible there.
+fn logBacklogItem(alloc: Allocator, io: std.Io, text: []const u8) void {
+    const cfg_src = readFileAllocQuiet(alloc, io, ".devjournal.toml");
+    const meta = parseTomlMeta(alloc, cfg_src);
+    _ = meta;
+    const journal = journalPathFromToml(alloc, cfg_src);
+    const path = pathJoin(alloc, &.{ journal, "backlog.md" });
+    const old = readFileAllocQuiet(alloc, io, path);
+    if (old.len == 0) return; // no backlog to append to
+
+    const stamp = dateStamp(alloc, io);
+    const line = std.fmt.allocPrint(alloc, "- [ ] [{s}] {s}", .{ stamp, text }) catch return;
+    const new = std.fmt.allocPrint(alloc, "{s}{s}\n", .{ old, line }) catch return;
+
+    writeFileAbsolute(io, path, new);
+}
+
+/// Write `data` to an absolute `path` (silently ignores failures).
+fn writeFileAbsolute(io: std.Io, path: []const u8, data: []const u8) void {
+    const dir_path = std.fs.path.dirname(path) orelse ".";
+    var dir = std.Io.Dir.openDirAbsolute(io, dir_path, .{}) catch std.Io.Dir.cwd();
+    defer dir.close(io);
+    const base = std.fs.path.basename(path);
+    dir.writeFile(io, .{ .sub_path = base, .data = data }) catch {};
+}
+
+/// Read the `journal = "..."` value from a devjournal toml (cwd-relative or absolute).
+fn journalPathFromToml(alloc: Allocator, src: []const u8) []const u8 {
+    var it = std.mem.splitScalar(u8, src, '\n');
+    while (it.next()) |raw_line| {
+        const line = trim(raw_line);
+        if (line.len == 0 or line[0] == '#' or line[0] == '[') continue;
+        const eq = std.mem.indexOfScalar(u8, line, '=') orelse continue;
+        if (eql(trim(line[0..eq]), "journal")) return unquote(alloc, trim(line[eq + 1 ..]));
+    }
+    return "";
+}
+
+/// Today's date as YYYYMMDD-local (matches devjournal's backlog item IDs).
+fn dateStamp(alloc: Allocator, io: std.Io) []const u8 {
+    const epoch: u64 = @intCast(@max(std.Io.Timestamp.now(io, .real).toSeconds(), 0));
+    const epoch_day = epoch / 86400;
+    // Civil-from-days (Howard Hinnant's algorithm). The stamp is only an
+    // item ID, so the UTC day is fine — devjournal accepts it.
+    var z: i64 = @as(i64, @intCast(epoch_day)) + 719468;
+    const era = @divFloor(z, 146097);
+    z -= era * 146097;
+    const doy = @divFloor((z - @divFloor(z, 1460) + @divFloor(z, 36524) - @divFloor(z, 146096)), 365);
+    const y = doy + era * 400;
+    const doy2 = z - (365 * doy + @divFloor(doy, 4) - @divFloor(doy, 100));
+    const mp = @divFloor(5 * doy2 + 2, 153);
+    const d = doy2 - @divFloor(153 * mp + 2, 5) + 1;
+    const m = if (mp < 10) mp + 3 else mp - 9;
+    const yy = if (m <= 2) y + 1 else y;
+    return std.fmt.allocPrint(alloc, "{d:0>4}{d:0>2}{d:0>2}", .{ yy, m, d }) catch "00000000";
 }
 
 // ---------------------------------------------------------------------------
@@ -502,7 +709,21 @@ pub fn main(init: process.Init) !void {
         };
         if (!included and !(has_git and has_meta)) continue;
 
-        const p = try buildProject(alloc, io, root, name, &overrides);
+        const p = try buildProject(alloc, io, root, name);
+
+        // --write-back: make the toml authoritative for `tech` (cache the
+        // inferred stack when the toml has none) and `vis` (cache a stale or
+        // absent visibility so future runs skip the gh API). Each edit is
+        // logged to the DevJournal backlog.
+        if (write_back) {
+            if (p.stack.len > 0 and p.techRaw.len == 0) {
+                const rendered = renderTech(alloc, p.stack);
+                writeBackKey(alloc, io, p, "tech", rendered);
+            }
+            if (visFromStr(p.visRaw) == null and p.vis != .local_) {
+                writeBackVis(alloc, io, p, p.vis);
+            }
+        }
 
         // Visibility gate: by default only proven-public GitHub repos are
         // published. .private needs --include-private; .local (no remote)
@@ -544,7 +765,10 @@ pub fn main(init: process.Init) !void {
     defer out_dir.close(io);
     try out_dir.writeFile(io, .{ .sub_path = "index.html", .data = out });
 
+    const n_icons = try copyIcons(alloc, io, root, page_dir, projects.items);
+
     std.debug.print("projects-page: wrote {d} projects to index.html", .{projects.items.len});
+    if (n_icons > 0) std.debug.print(" ({d} icons)", .{n_icons});
     if (!include_private or !include_local) {
         std.debug.print(" (hidden: private={s} local={s})", .{
             if (include_private) "shown" else "hidden",
@@ -552,5 +776,21 @@ pub fn main(init: process.Init) !void {
         });
     }
     std.debug.print("\n", .{});
-    if (write_back) std.debug.print("note: --write-back is not implemented yet; skipping toml edits\n", .{});
+}
+
+/// Generic toml key write-back (same edit + backlog log as writeBackVis).
+fn writeBackKey(alloc: Allocator, io: std.Io, p: Project, key: []const u8, value: []const u8) void {
+    const old_src = readFileAllocQuiet(alloc, io, p.tomlPath);
+    if (old_src.len == 0) return;
+    const new_src = upsertMetaKey(alloc, old_src, key, value);
+    if (eql(new_src, old_src)) return;
+
+    writeFileAbsolute(io, p.tomlPath, new_src);
+
+    std.debug.print("write-back: {s} {s} -> {s}\n", .{ p.name, key, value });
+    logBacklogItem(alloc, io, std.fmt.allocPrint(
+        alloc,
+        "projects-page --write-back: cached {s}={s} in {s}/.devjournal.toml (was stale/absent)",
+        .{ key, value, p.name },
+    ) catch return);
 }
