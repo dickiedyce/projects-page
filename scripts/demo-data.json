@@ -1,0 +1,83 @@
+{
+  "_comment": "Synthetic sample data for the README screenshot only. Generic placeholder projects — no real repo names. Used by scripts/screenshot.sh to render the template without touching real data.",
+  "projects": [
+    {
+      "name": "atlas",
+      "kind": "macos",
+      "icon": "compass",
+      "status": "active",
+      "desc": "Menu bar app that organises local notes and tasks, with fast keyboard-driven search and a clean SwiftUI interface.",
+      "stack": ["swift", "swiftui"],
+      "first": "2026-03-11",
+      "last": "2026-12-04",
+      "commits": 214,
+      "gh": "https://example.com/atlas",
+      "vis": "public"
+    },
+    {
+      "name": "beacon",
+      "kind": "cli",
+      "icon": "term",
+      "status": "active",
+      "desc": "Command-line tool that watches log streams, groups related events, and surfaces anomalies before they become incidents.",
+      "stack": ["go"],
+      "first": "2026-06-02",
+      "last": "2026-11-28",
+      "commits": 96,
+      "gh": "https://example.com/beacon",
+      "vis": "public"
+    },
+    {
+      "name": "cinder",
+      "kind": "web",
+      "icon": "grid",
+      "status": "maintained",
+      "desc": "Single-page dashboard for visualising material flows across a workshop, highlighting gaps and bottlenecks.",
+      "stack": ["javascript", "svelte"],
+      "first": "2025-10-19",
+      "last": "2026-09-30",
+      "commits": 143,
+      "gh": "https://example.com/cinder",
+      "vis": "public"
+    },
+    {
+      "name": "drift",
+      "kind": "lib",
+      "icon": "db",
+      "status": "active",
+      "desc": "Small library for schema-driven data validation with pluggable rules and zero runtime dependencies.",
+      "stack": ["rust"],
+      "first": "2026-01-22",
+      "last": "2026-12-06",
+      "commits": 78,
+      "gh": "https://example.com/drift",
+      "vis": "public"
+    },
+    {
+      "name": "ember",
+      "kind": "util",
+      "icon": "gear",
+      "status": "poc",
+      "desc": "Utility that batches repetitive file operations into one undoable transaction.",
+      "stack": ["python"],
+      "first": "2026-11-14",
+      "last": "2026-12-01",
+      "commits": 12,
+      "gh": "https://example.com/ember",
+      "vis": "public"
+    },
+    {
+      "name": "fable",
+      "kind": "game",
+      "icon": "dice",
+      "status": "complete",
+      "desc": "Turn-based strategy prototype exploring deterministic combat and procedural maps.",
+      "stack": ["zig"],
+      "first": "2026-04-05",
+      "last": "2026-08-18",
+      "commits": 55,
+      "gh": "https://example.com/fable",
+      "vis": "public"
+    }
+  ]
+}

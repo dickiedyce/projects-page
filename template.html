@@ -482,7 +482,7 @@
 <header class="masthead">
   <div class="wrap">
     <h1>Projects</h1>
-    <p class="sub">dickiedyce — local repositories, generated 2026-12-08</p>
+    <p class="sub">local repositories · generated <span id="gen-date">—</span></p>
 
     <dl class="stats" id="stats">
       <div class="stat"><dt class="k">Repositories</dt><dd class="v"><span id="stat-total">—</span></dd></div>
@@ -967,6 +967,11 @@
   });
 
   /* ---------------- boot ---------------- */
+  const gen = $("#gen-date");
+  if (gen) {
+    const d = new Date();
+    gen.textContent = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
   renderFilters();
   renderStats();
   render();

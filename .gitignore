@@ -8,3 +8,7 @@ index.html
 # Your per-repo config: contains private project names. Keep it local.
 # The repo ships overrides.example.json as a starting point.
 overrides.json
+
+# Node deps (only used by the screenshot tooling)
+node_modules/
+package-lock.json

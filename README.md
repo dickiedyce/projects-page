@@ -1,5 +1,7 @@
 # projects-page
 
+![Projects page — public repositories](docs/screenshot.png)
+
 A small Zig generator that refreshes the data block of a local projects
 webpage from the git repos in the parent folder (`~/Documents/GitHub/`).
 
@@ -103,6 +105,19 @@ comments sit inside the script text.
 
 `index.html` is fully generated — edit `template.html` to change the design,
 then re-run.
+
+## Regenerating the README screenshot
+
+The screenshot at the top is rendered from `template.html` plus a synthetic
+sample dataset (`scripts/demo-data.json`) — generic placeholder projects,
+never your real data. Regenerate it whenever the design changes:
+
+```sh
+./scripts/screenshot.sh
+```
+
+This writes `docs/screenshot.png`. Run it as part of a release so the README
+always matches the current design.
 
 ## Licence
 
