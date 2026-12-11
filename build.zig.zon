@@ -1,6 +1,6 @@
 .{
     .name = .projects_page,
-    .version = "0.2.1",
+    .version = "0.2.2",
     .fingerprint = 0x2a140ae891a101d1, // Changing this has security and trust implications.
     .minimum_zig_version = "0.17.1",
     .dependencies = .{},
